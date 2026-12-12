@@ -16,9 +16,8 @@
 <link rel="icon" type="image/png" sizes="64x64" href="assets/brand/favicon-64.png">
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Advaith Sajith","url":"https://advaithsajith.github.io/","jobTitle":"Student, novelist and engineer","homeLocation":{"@type":"Place","name":"Dubai"},"sameAs":["https://github.com/advaithsajith","https://x.com/advaith_sajith","https://letterboxd.com/advxth/","https://doi.org/10.5281/zenodo.23863175"]}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/bodoni-moda-normal-latin.woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="preload" as="image" type="image/webp" href="assets/brand/wisteria-1600.webp" media="(min-width: 700.1px)" fetchpriority="high">
 <link rel="preload" as="image" type="image/webp" href="assets/brand/wisteria-900.webp" media="(max-width: 700px)" fetchpriority="high">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -64,8 +63,6 @@
   .swan-key:hover img, .swan-key:focus-visible img { transform: rotate(-6deg) translateY(-4px); }
   .swan-key:hover span, .swan-key:focus-visible span { color: var(--ember); }
   .mark { width: 64px; height: 64px; display: block; margin: 0 auto 20px; border-radius: 50%; box-shadow: 0 0 34px rgba(185,163,227,.28); }
-  .mark circle, .mark polygon { fill: none; stroke: var(--ember); stroke-width: 3; }
-  .mark .c2 { stroke: var(--sage); } .mark .dot { fill: var(--accent2); stroke: none; }
   h1 { margin: 14px 0 10px; font-weight: 700; font-size: clamp(54px, 13vw, 112px); line-height: .92; letter-spacing: -.035em; font-variation-settings: "opsz" 28;
     background: linear-gradient(175deg, var(--cream) 30%, var(--ember) 75%, var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   h1 .w { display: inline-block; white-space: nowrap; }
@@ -110,6 +107,10 @@
   .links a, .links button { font: 600 13px var(--mono); color: var(--cream); background: transparent; border: 1px solid var(--line); border-radius: var(--r-pill); padding: 11px 18px; min-height: 44px; text-decoration: none; cursor: pointer; transition: border-color .25s, color .25s; }
   .links a:hover, .links button:hover { border-color: var(--ember); color: var(--ember); }
 
+  .lately-note { margin: -8px 0 16px; text-align: center; font: 12px var(--mono); letter-spacing: .08em; color: var(--muted); }
+  /* moving between the short page and the full case file cross-fades instead of flashing (browsers without it just navigate) */
+  @view-transition { navigation: auto; }
+  @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
   footer { position: relative; z-index: 1; text-align: center; padding: 0 20px 40px; font: 12px var(--mono); color: var(--muted); letter-spacing: .06em; }
   footer a { color: var(--cream-dim); }
 
@@ -194,6 +195,13 @@
     <div class="facts"><span><b>99.8%</b> CBSE Grade 10</span><span><b>13</b> pieces in print</span><span><b>56+</b> World Scholar's Cup medals</span><span><b>13</b> case files</span></div>
   </section>
 
+  <!-- filled from GitHub when the page loads; stays hidden if that fails -->
+  <section aria-labelledby="lately-h" id="lately" hidden>
+    <h2 id="lately-h">Lately</h2>
+    <p class="lately-note">What I pushed most recently, straight from GitHub.</p>
+    <ul class="work" id="latelyList"></ul>
+  </section>
+
   <section class="contact" aria-labelledby="contact-h">
     <div class="letter-art" aria-hidden="true"><img class="env" src="assets/brand/envelope.webp" width="128" height="124" alt="" loading="lazy"></div>
     <h2 id="contact-h">Write to me</h2>
@@ -219,7 +227,7 @@ document.getElementById("telBtn").onclick = () => { location.href = "tel:+971" +
 // The name moves: letters travel into place, then breathe and lean toward the cursor.
 (function () {
   const h = document.getElementById("name"), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  h.querySelectorAll(".w").forEach(w => { const t = w.textContent; w.textContent = ""; [...t].forEach(ch => { const s = document.createElement("span"); s.className = "l"; s.textContent = ch; s.setAttribute("aria-hidden", "true"); w.appendChild(s); }); });
+  h.querySelectorAll(".w").forEach(w => { const t = w.textContent; w.textContent = ""; [...t].forEach(ch => { const s = document.createElement("span"); s.className = "l"; s.textContent = ch; if (w.lastChild && w.lastChild.textContent === "A" && ch === "d") s.style.marginLeft = "-.02em";   /* Bodoni's A-d kerning pair, lost once each letter is its own box */ s.setAttribute("aria-hidden", "true"); w.appendChild(s); }); });
   h.style.background = "none";   // each letter now carries the gradient; left on the h1 too, it ghosts as a stacked blob whenever the name fades
   const L = [...h.querySelectorAll(".l")];
   if (reduce) return;
@@ -450,6 +458,30 @@ document.getElementById("telBtn").onclick = () => { location.href = "tel:+971" +
   const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
   addEventListener("pointermove", e => { if (e.pointerType === "touch") return; tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; kick(); }, { passive: true });
   addEventListener("scroll", kick, { passive: true });
+})();
+</script>
+<script>
+// Lately: the five public projects I pushed to most recently, read from GitHub's public API (cached for an hour per tab).
+(function () {
+  const sec = document.getElementById("lately"), list = document.getElementById("latelyList"); if (!sec || !window.fetch) return;
+  const title = n => n.split("-").map(w => w ? w[0].toUpperCase() + w.slice(1) : w).join(" ");
+  const ago = d => { const days = Math.floor((Date.now() - new Date(d)) / 864e5); return days < 1 ? "today" : days === 1 ? "yesterday" : days < 14 ? days + " days ago" : days < 60 ? Math.round(days / 7) + " weeks ago" : new Date(d).toLocaleDateString("en-GB", { month: "short", year: "numeric" }); };
+  const brief = t => { t = t.replace(/\s*\(c\).*$/i, "").trim(); if (t.length <= 150) return t; const cut = t.slice(0, 150); return cut.slice(0, cut.lastIndexOf(" ")) + "…"; };
+  function show(repos) {
+    const rows = repos.filter(r => !r.fork && !r.archived && r.description && !/\.github\.io$/.test(r.name)).slice(0, 5); if (rows.length < 3) return;
+    for (const r of rows) {
+      const li = document.createElement("li"), b = document.createElement("b"), a = document.createElement("a"), when = document.createElement("i"), s = document.createElement("span");
+      a.href = r.homepage && /^https:\/\//.test(r.homepage) ? r.homepage : r.html_url; a.rel = "noopener"; a.textContent = title(r.name); b.appendChild(a);
+      when.textContent = ago(r.pushed_at); s.textContent = brief(r.description); li.append(b, when, s); list.appendChild(li);
+    }
+    sec.hidden = false;
+  }
+  const KEY = "lately-v1";
+  try { const c = JSON.parse(sessionStorage.getItem(KEY) || "null"); if (c && Date.now() - c.t < 36e5) { show(c.d); return; } } catch (e) {}
+  const go = () => fetch("https://api.github.com/users/advaithsajith/repos?sort=pushed&per_page=15", { headers: { Accept: "application/vnd.github+json" } })
+    .then(r => r.ok ? r.json() : Promise.reject()).then(d => { const slim = d.map(r => ({ name: r.name, fork: r.fork, archived: r.archived, description: r.description, homepage: r.homepage, html_url: r.html_url, pushed_at: r.pushed_at }));
+      try { sessionStorage.setItem(KEY, JSON.stringify({ t: Date.now(), d: slim })); } catch (e) {} show(slim); }).catch(() => {});
+  if (document.readyState === "complete") go(); else addEventListener("load", go);
 })();
 </script>
 <script src="assets/eggs.js" defer></script>
