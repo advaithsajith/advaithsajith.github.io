@@ -1881,7 +1881,7 @@ let stars = 0; $("#star").onclick = () => { if (++stars % 7 === 0) caseClosed();
     ["Case files", "section", go("#work")], ["The novel", "section", go("#novel")], ["In print", "section", go("#pages")], ["Swan", "section", go("#swan")],
     ["Film & fashion", "section", go("#reel")], ["Beyond the pages", "section", go("#beyond")], ["The full record (CV)", "section", go("#record")],
     ["The chronicle", "section", go("#timeline")], ["The type", "section", go("#type")], ["Contact", "section", go("#contact")],
-    ["Open the evidence board", "clues", () => $("#eviBtn").click()], ["Open a random case file", "fun", () => openCase(Math.floor(Math.random() * CASES.length))],
+    ["Open the evidence board", "clues", () => $("#eviBtn").click()], ["The late show", "films", () => window.lateShow && lateShow.open()], ["Open a random case file", "fun", () => openCase(Math.floor(Math.random() * CASES.length))],
     ["Toggle noir", "fun", () => $("#noirBtn").click()], ["Skip the safe, show my links", "contact", () => { $("#skip").click(); go("#contact")(); }],
     ["GitHub", "link", () => open("https://github.com/advaithsajith", "_blank", "noopener")], ["Letterboxd", "link", () => open("https://letterboxd.com/advxth/", "_blank", "noopener")], ["YouTube: Temproof", "link", () => open("https://www.youtube.com/@temproof", "_blank", "noopener")], ["itch.io: my games", "link", () => open("https://tsunamichess.itch.io", "_blank", "noopener")], ["The Silent Witness Archive", "link", () => { location.href = "archive/"; }],
   ];
@@ -1894,7 +1894,8 @@ let stars = 0; $("#star").onclick = () => { if (++stars % 7 === 0) caseClosed();
   window.openPalette = () => { inp.value = ""; sel = 0; render(); pal.showModal(); inp.focus(); };
   $("#palBtn").onclick = openPalette;
   inp.addEventListener("input", () => { const typedWord = inp.value.trim().toLowerCase().replace(/\s+/g, ""); if (typedWord === "swan") { pal.close(); swanGlide(); return; }
-    if (window.filmEgg && ["redrum", "rosebud", "suspiria", "vertigo", "blackswan"].includes(typedWord)) { pal.close(); filmEgg(typedWord); return; }   /* the late show (assets/eggs.js) */
+    if (typedWord === "showtime" && window.lateShow) { pal.close(); lateShow.open(); return; }
+    if (window.filmEgg && typedWord.length > 3 && filmEgg(typedWord)) { pal.close(); return; }   /* the late show (assets/eggs.js) */
     sel = 0; render(); });
   inp.addEventListener("keydown", e => {
     if (e.key === "ArrowDown") { e.preventDefault(); sel = (sel + 1) % Math.max(1, shown.length); render(); }
@@ -2499,7 +2500,7 @@ function caseClosed() {
 }
 function swanGlide() { found(7, "glide · flock · Swan says hello."); if (reduce) return; const s = document.createElement("div"); s.className = "glider"; s.textContent = "🦢"; document.body.appendChild(s); setTimeout(() => s.remove(), 6200); }
 
-console.log("%cAdvaith Sajith · case file AS-11\n%cClues: the prime you need for the safe is 7. Try the Konami code. Type 'swan'. Triple-click the name.\nThe late show: type redrum, rosebud, suspiria, vertigo or blackswan.", "font:italic 28px Bodoni Moda,serif;color:#b9a3e3", "font:13px 'JetBrains Mono',monospace;color:#8ec9b5");
+console.log("%cAdvaith Sajith · case file AS-11\n%cClues: the prime you need for the safe is 7. Try the Konami code. Type 'swan'. Triple-click the name.\nThe late show: twelve films. Type showtime to see the programme (on the front page, click the key the swan is holding).", "font:italic 28px Bodoni Moda,serif;color:#b9a3e3", "font:13px 'JetBrains Mono',monospace;color:#8ec9b5");
 </script>
 <script src="assets/eggs.js" defer></script>
 <!-- ================= 3D (three.js r160 from jsDelivr) ================= -->
