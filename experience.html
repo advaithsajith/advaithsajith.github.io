@@ -960,6 +960,12 @@
 
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   :focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; }
+  /* small 3D specimens beside the section headings: a sun tracker, the paper swan, a medal, the key (drag any of them) */
+  .m3 { float: right; width: clamp(130px, 19vw, 230px); aspect-ratio: 1; margin: -8px 0 10px 22px; cursor: grab; touch-action: pan-y; opacity: 0; transition: opacity 1s ease; }
+  .m3.on { opacity: 1; } .m3:active { cursor: grabbing; } .m3 canvas { display: block; width: 100%; height: 100%; }
+  .cipher .m3 { float: none; width: 160px; margin: -18px auto 0; }
+  @media (max-width: 640px) { .m3 { width: 104px; margin-left: 12px; } .cipher .m3 { width: 104px; margin-left: auto; } }
+  @media (prefers-reduced-motion: reduce) { .m3 { transition: none; } }
   .reveal { opacity: 0; transform: translateY(26px); transition: opacity .9s, transform .9s cubic-bezier(.2,.8,.2,1); }
   .reveal.seen { opacity: 1; transform: none; }
 
@@ -1094,6 +1100,7 @@
   <!-- ================= CASE FILES ================= -->
   <section id="work">
     <div class="wrap">
+      <div class="m3" id="m3sun" aria-hidden="true"></div>
       <p class="eyebrow reveal">I · The case files</p>
       <h2 class="reveal">Things I have <em>built, written</em> and <span class="bl">figured out.</span></h2>
       <p class="lede reveal">Each file opens. Some lines are redacted: click them.</p>
@@ -1191,6 +1198,7 @@
   <!-- ================= SWAN ================= -->
   <section id="swan">
     <div class="wrap">
+      <div class="m3" id="m3swan" aria-hidden="true"></div>
       <p class="eyebrow reveal">IV · Swan</p>
       <h2 class="reveal">Error messages should be <span class="bl">kind.</span></h2>
       <p class="lede reveal">I once watched an eleven-year-old type his first line of code, get one unhelpful error, and close the laptop. So I built Swan, a beginner language whose errors explain themselves, with its own browser editor, Lake. Compare:</p>
@@ -1280,6 +1288,7 @@
   <!-- ================= FULL RECORD ================= -->
   <section id="record">
     <div class="wrap">
+      <div class="m3" id="m3medal" aria-hidden="true"></div>
       <p class="eyebrow reveal">VII &middot; The full record</p>
       <h2 class="reveal">Everything else <em>in the file.</em></h2>
       <p class="lede reveal">The complete CV, sorted into drawers. Open any of them.</p>
@@ -1324,6 +1333,7 @@
   <section id="contact">
     <div class="wrap">
       <div class="cipher reveal">
+        <div class="m3" id="m3key" aria-hidden="true"></div>
         <p class="eyebrow">X · Contact</p>
         <h2>Crack the safe to <em>reach me.</em></h2>
         <div class="here" id="here"><span class="globe" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse class="spin" cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20M4.5 6.5h15M4.5 17.5h15"/></svg></span><span>Currently in Dubai<br><b id="dxbTime">--:--</b> GST <em id="dxbDiff"></em></span></div>
@@ -2856,6 +2866,119 @@ async function ballet3d() {
   try { await renderer.compileAsync(scene, cam); } catch (e) {}
   ready = true; kick();
 }
+/* ---------- 4. Specimens: four small models beside the section headings ---------- */
+function specimen(id, camPos, look, make) {
+  const host = document.getElementById(id); if (!host) return;
+  const io = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting)) return; io.disconnect(); start(); }, { rootMargin: "700px" }); io.observe(host);
+  function start() {
+    let r; try { r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" }); } catch (e) { host.remove(); return; }
+    r.setPixelRatio(DPR); host.appendChild(r.domElement);
+    const sc = new THREE.Scene(), cm = new THREE.PerspectiveCamera(30, 1, .1, 50); cm.position.set(...camPos); cm.lookAt(...look);
+    sc.add(new THREE.HemisphereLight(0xfff6ea, 0x4a3a6e, 1.6)); const sun = new THREE.DirectionalLight(0xfff1dd, 2.1); sun.position.set(-3, 5, 4); sc.add(sun);
+    const rim = new THREE.DirectionalLight(0xe381a8, 1); rim.position.set(4, 1.5, -4); sc.add(rim);
+    const st = { yaw: 0, vel: 0, drag: false, hover: false, px: 0, py: 0, moved: false };
+    let on = false, seen = false, prev = performance.now(), lastX = 0, travel = 0; const t0 = prev;
+    const api = { host, cam: cm, renderer: r, still: () => { if (!on) draw(performance.now()); } };
+    const tick = make(sc, st, api);
+    const fit = () => { const w = host.clientWidth; if (!w) return; r.setSize(w, w, false); };
+    function draw(now) { const dt = Math.min((now - prev) / 1000, .05); prev = now; if (!st.drag) { st.yaw += st.vel; st.vel *= .93; } tick((now - t0) / 1000, dt); r.render(sc, cm); }
+    function loop(now) { if (!seen || document.hidden || RM) { on = false; return; } on = true; draw(now); requestAnimationFrame(loop); }
+    const wake = () => { if (!on && seen && !document.hidden && !RM) { prev = performance.now(); requestAnimationFrame(loop); } };
+    fit(); new ResizeObserver(() => { fit(); api.still(); }).observe(host);
+    host.addEventListener("pointerdown", e => { st.drag = true; lastX = e.clientX; travel = 0; try { host.setPointerCapture(e.pointerId); } catch (_) {} });
+    host.addEventListener("pointermove", e => { if (!st.drag) return; const dx = e.clientX - lastX; lastX = e.clientX; travel += Math.abs(dx); st.yaw += dx * .012; st.vel = dx * .012; api.still(); });
+    host.addEventListener("pointerup", e => { const tap = st.drag && travel < 6; st.drag = false; if (tap && api.tap) api.tap(e); });
+    host.addEventListener("pointercancel", () => { st.drag = false; });
+    host.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { st.hover = true; api.still(); } }); host.addEventListener("pointerleave", () => { st.hover = false; api.still(); });
+    addEventListener("pointermove", e => { if (!seen || e.pointerType !== "mouse") return; const b = host.getBoundingClientRect(); st.moved = true;
+      st.px = Math.max(-1, Math.min(1, (e.clientX - b.left - b.width / 2) / (innerWidth * .5))); st.py = Math.max(-1, Math.min(1, (e.clientY - b.top - b.height / 2) / (innerHeight * .5))); }, { passive: true });
+    new IntersectionObserver(es => { seen = es[0].isIntersecting; wake(); }).observe(host);
+    document.addEventListener("visibilitychange", wake);
+    draw(t0); host.classList.add("on");
+  }
+}
+const BRASS = () => new THREE.MeshStandardMaterial({ color: 0xc9a04a, roughness: .36, metalness: .6, emissive: 0x3a2808 });
+function brassKey(mat) {   // an old door key, bow at the top, about 0.9 tall
+  const g = new THREE.Group(), part = (geo, x, y) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, 0); g.add(m); return m; };
+  part(new THREE.TorusGeometry(.085, .026, 8, 20), 0, -.24); part(new THREE.TorusGeometry(.04, .02, 6, 14), -.085, -.24); part(new THREE.TorusGeometry(.04, .02, 6, 14), .085, -.24);
+  part(new THREE.CylinderGeometry(.024, .024, .5, 8), 0, -.58); part(new THREE.CylinderGeometry(.04, .04, .03, 8), 0, -.37);
+  part(new THREE.BoxGeometry(.12, .045, .03), .07, -.8); part(new THREE.BoxGeometry(.08, .045, .03), .05, -.71);
+  return g;
+}
+const showtime = () => window.lateShow && window.lateShow.open();
+
+// I · the case files: a bifacial panel that turns to face a small sun, which follows the cursor (SunSmart AI)
+specimen("m3sun", [0, .9, 8.2], [0, .55, 0], (sc, st) => {
+  const dark = new THREE.MeshStandardMaterial({ color: 0x2b2440, roughness: .5, metalness: .4 }), cell = new THREE.MeshStandardMaterial({ color: 0x1c2f6b, roughness: .25, metalness: .5, emissive: 0x060c24 });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(.5, .6, .1, 28), dark); base.position.y = -1; sc.add(base);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, 1.5, 12), dark); pole.position.y = -.25; sc.add(pole);
+  const head = new THREE.Group(); head.position.y = .55; sc.add(head);
+  head.add(new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.3, .05), cell));
+  const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.2, 1.3, .06)), new THREE.LineBasicMaterial({ color: 0xcfc2f0 })); head.add(frame);
+  const pts = []; for (let i = 1; i < 6; i++) { const x = -1.1 + i * 2.2 / 6; for (const z of [.03, -.03]) pts.push(x, -.65, z, x, .65, z); } for (let j = 1; j < 3; j++) { const y = -.65 + j * 1.3 / 3; for (const z of [.03, -.03]) pts.push(-1.1, y, z, 1.1, y, z); }
+  const grid = new THREE.BufferGeometry(); grid.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); head.add(new THREE.LineSegments(grid, new THREE.LineBasicMaterial({ color: 0x7f8fd6, transparent: true, opacity: .7 })));
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(.17, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffd98a })); sc.add(orb);
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(.3, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: .22, depthWrite: false })); orb.add(halo);
+  const glow = new THREE.PointLight(0xffd98a, 6, 6); orb.add(glow);
+  let sx = 0, sy = 0;
+  return (t, dt) => { const tx = st.moved ? st.px : Math.sin(t * .5) * .8, ty = st.moved ? st.py : -.3 - Math.abs(Math.cos(t * .5)) * .5, k = Math.min(1, dt * 3.5);
+    sx += (tx - sx) * k; sy += (ty - sy) * k; orb.position.set(sx * 2, 1.2 - sy * 1.3, 1.6);
+    head.rotation.y = sx * .8 + st.yaw; head.rotation.x = -.35 + sy * .55; };
+});
+
+// IV · Swan: the paper swan itself, key in its beak (the key opens the late show)
+specimen("m3swan", [0, 1.25, 8.2], [-.08, .5, 0], (sc, st, api) => {
+  const C = h => new THREE.Color(h), WHITE = C(0xf6f1ea), GREY = C(0xd5cfd6), BLUSH = C(0xf3d3dc), PINK = C(0xe79abb), PLUM = C(0x9f84d4), pos = [], col = [];
+  const tri = (a, b, c, ca, cb, cc) => { [[a, ca], [b, cb || ca], [c, cc || cb || ca]].forEach(([p, k]) => { pos.push(p[0], p[1], p[2]); col.push(k.r, k.g, k.b); }); };
+  const T = [-1.55, .3, 0], Kb = [-.85, -.42, 0], Kf = [.35, -.42, 0], F = [.8, .02, 0];
+  for (const s of [1, -1]) {
+    const S = [-.25, -.02, .5 * s], Wr = [-1.22, .26, .4 * s], Wf = [.5, .22, .3 * s], Wt = [-1.15, 1.34, .46 * s], Ir = [-.92, .22, .2 * s], If = [.3, .2, .16 * s], It = [-.72, .98, .22 * s];
+    tri(T, Kb, S, GREY, GREY, WHITE); tri(Kb, Kf, S, GREY, WHITE, WHITE); tri(Kf, F, S, WHITE);
+    tri(T, S, Wr, GREY, WHITE, GREY); tri(S, Wf, Wr, WHITE, WHITE, GREY); tri(S, F, Wf, WHITE);
+    tri(Wr, Wf, Wt, PLUM, BLUSH, PINK); tri(Ir, If, It, PLUM, PINK, PINK);
+  }
+  const N1 = [.42, .1, 0], NT = [.78, 1.62, 0], B = [1.3, 1.22, 0];
+  for (const s of [1, -1]) { const N = [.82, -.02, .17 * s], H = [.74, 1.33, .08 * s]; tri(N1, N, NT, GREY, WHITE, WHITE); tri(NT, H, B, WHITE, WHITE, GREY); }
+  tri([.82, -.02, .17], [.82, -.02, -.17], NT, WHITE); tri([.74, 1.33, .08], [.74, 1.33, -.08], B, GREY);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
+  const swan = new THREE.Group();
+  swan.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, roughness: .92, metalness: 0 })));
+  swan.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 1), new THREE.LineBasicMaterial({ color: 0x5b5068, transparent: true, opacity: .55 })));
+  const brass = BRASS(), key = brassKey(brass); key.position.set(B[0], B[1], B[2]);
+  const thread = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .16, 5), new THREE.MeshBasicMaterial({ color: 0x8b8299 })); thread.position.y = -.08; key.add(thread);
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(.6, 1.1, .5), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); hit.position.y = -.5; key.add(hit);
+  swan.add(key); swan.position.y = -.1; sc.add(swan);
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let turn = 0, turnTo = 0;
+  api.tap = e => { const b = api.renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - b.left) / b.width * 2 - 1, -((e.clientY - b.top) / b.height * 2 - 1)); ray.setFromCamera(ndc, api.cam);
+    if (ray.intersectObject(hit, false).length) { turnTo += Math.PI * 2; setTimeout(showtime, RM ? 0 : 420); api.still(); } };
+  return (t, dt) => { swan.rotation.y = -.45 + (RM ? 0 : Math.sin(t * .45) * .5) + st.yaw; swan.position.y = -.1 + (RM ? 0 : Math.sin(t * .9) * .05);
+    turn += (turnTo - turn) * Math.min(1, dt * 7); key.rotation.y = turn; key.rotation.z = RM ? 0 : Math.sin(t * 1.3) * .14; brass.emissiveIntensity = 1 + (RM ? 0 : Math.max(0, Math.sin(t * 1.5)) ** 4 * 1.8); };
+});
+
+// VII · the full record: a medal on its ribbon, for the fifty-six
+specimen("m3medal", [0, 0, 8], [0, 0, 0], (sc, st) => {
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd9ae4c, roughness: .3, metalness: .75, emissive: 0x2e2006 }), g = new THREE.Group(); g.position.y = 1.55; sc.add(g);
+  const cloth = c => new THREE.MeshStandardMaterial({ color: c, roughness: .8, side: THREE.DoubleSide });
+  for (const s of [1, -1]) { const band = new THREE.Mesh(new THREE.BoxGeometry(.42, 1.5, .02), cloth(s > 0 ? 0x9f84d4 : 0xe381a8)); band.position.set(.2 * s, -.72, -.01 * s); band.rotation.z = .27 * s; g.add(band); }
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.13, .03, 8, 20), gold); ring.position.y = -1.45; g.add(ring);
+  const disc = new THREE.Group(); disc.position.y = -2.32; g.add(disc);
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(.78, .78, .08, 56), gold); face.rotation.x = Math.PI / 2; disc.add(face);
+  disc.add(new THREE.Mesh(new THREE.TorusGeometry(.78, .05, 10, 56), gold));
+  const star = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, rr = i % 2 ? .2 : .48; star[i ? "lineTo" : "moveTo"](Math.cos(a) * rr, Math.sin(a) * rr); } star.closePath();
+  const sg = new THREE.ExtrudeGeometry(star, { depth: .05, bevelEnabled: true, bevelSize: .015, bevelThickness: .015, bevelSegments: 1 });
+  for (const s of [1, -1]) { const m = new THREE.Mesh(sg, gold); m.position.z = s > 0 ? .03 : -.03; if (s < 0) m.rotation.y = Math.PI; disc.add(m); }
+  return t => { g.rotation.z = RM ? 0 : Math.sin(t * 1.1) * .09; g.rotation.y = (RM ? .35 : Math.sin(t * .6) * .9) + st.yaw; };
+});
+
+// X · contact: the key the swan was carrying (press it for the late show)
+specimen("m3key", [0, 0, 6.4], [0, 0, 0], (sc, st, api) => {
+  const brass = BRASS(); brass.color.set(0x9c7424); brass.metalness = .45;   /* darker, to read against the cream card */
+  const key = brassKey(brass); key.scale.setScalar(2.9); const g = new THREE.Group(); key.position.y = 1.5; g.add(key); sc.add(g);
+  let turn = 0, turnTo = 0; api.host.style.cursor = "pointer";
+  api.tap = () => { turnTo += Math.PI * 2; setTimeout(showtime, RM ? 0 : 420); api.still(); };
+  return (t, dt) => { turn += (turnTo - turn) * Math.min(1, dt * 7); g.rotation.y = (RM ? .5 : t * .7) + st.yaw + turn; g.rotation.z = .35; g.position.y = RM ? 0 : Math.sin(t) * .06; brass.emissiveIntensity = st.hover ? 3 : 1; };
+});
+
 { const st = document.getElementById("balletStage"), io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); ballet3d(); } }, { rootMargin: "1600px" }); io.observe(st); }
 
 </script>
