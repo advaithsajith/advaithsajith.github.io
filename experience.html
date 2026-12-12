@@ -488,7 +488,8 @@
   .reader-pages p { color: var(--cream-dim); margin: 0; }
 
   /* ================= PHOTO TABLE ================= */
-  .table { position: relative; height: clamp(560px, 70vw, 760px); margin-top: 30px; border-radius: var(--r-sm); background: radial-gradient(ellipse at 50% 40%, rgba(45,33,66,.55), rgba(13,10,20,.2) 75%); border: 1px solid var(--line); overflow: hidden; touch-action: none; }
+  .table { position: relative; height: clamp(560px, 70vw, 760px); margin-top: 30px; border-radius: var(--r-sm); background: radial-gradient(ellipse at 50% 40%, rgba(45,33,66,.55), rgba(13,10,20,.2) 75%); border: 1px solid var(--line); overflow: hidden; touch-action: pan-y; }
+  .table .snap { touch-action: none; }   /* only a photo takes the drag; the table itself still scrolls the page */
   .snap { position: absolute; width: clamp(130px, 15vw, 200px); background: #f6f1e7; padding: 9px 9px 36px; box-shadow: 0 16px 30px rgba(0,0,0,.5); cursor: grab; user-select: none; transition: box-shadow .2s; margin: 0; }
   .snap.drag { cursor: grabbing; box-shadow: 0 30px 50px rgba(0,0,0,.6); z-index: 50; }
   .snap img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; pointer-events: none; display: block; }
@@ -572,9 +573,14 @@
   .dw-frieze b { display: block; font-family: var(--display); font-weight: 600; font-size: clamp(26px, 4vw, 54px); letter-spacing: .08em; text-transform: uppercase; line-height: 1; }
   .dw-frieze span { font: 11px var(--mono); letter-spacing: .32em; text-transform: uppercase; opacity: .75; }
   .dw-mono { width: 46px; height: 46px; margin: 0 auto 10px; color: var(--ink-paper); }
-  .dw-arch { position: absolute; left: 50%; top: var(--ay); width: var(--aw); height: var(--ah); transform: translate(-50%, -50%); perspective: 900px; }
+  .dw-arch { position: absolute; left: 50%; top: var(--ay); width: var(--aw); height: var(--ah); transform: translate(-50%, -50%); perspective: 900px; overflow: hidden; border-radius: calc(var(--aw) / 2) calc(var(--aw) / 2) 0 0; }
+  /* light from the room beyond: it pours through as the doors give way, and washes the floor in front */
+  .dw-glow { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 75% 60% at 50% 62%, rgba(255,244,226,.95), rgba(246,214,236,.6) 45%, rgba(185,163,227,.18) 75%, transparent); mix-blend-mode: screen; }
+  .dw-flash { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: #fff; }
+  .dw-spill { position: absolute; left: 50%; top: calc(var(--ay) + var(--ah) / 2); width: calc(var(--aw) * 2.6); height: calc(var(--aw) * .9); transform: translateX(-50%); opacity: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,246,230,.75), rgba(255,246,230,0) 85%); clip-path: polygon(31% 0, 69% 0, 100% 100%, 0 100%); filter: blur(6px); }
   .dw-doors { position: absolute; inset: 0; display: flex; transform-style: preserve-3d; }
-  .dw-doors i { position: relative; flex: 1; transform-style: preserve-3d; backface-visibility: hidden; will-change: transform;
+  .dw-doors i { position: relative; flex: 1; will-change: transform, filter;
     background:
       linear-gradient(90deg, rgba(0,0,0,.18), transparent 12%, transparent 88%, rgba(0,0,0,.18)),
       repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 3px, rgba(0,0,0,.04) 3px 7px),
@@ -623,7 +629,9 @@
 
 
   /* ================= PENTAGON CURSOR ================= */
-  @media (hover: hover) and (pointer: fine) { html.pcursor, html.pcursor * { cursor: none !important; } html.pcursor input { cursor: text !important; } }
+  @media (hover: hover) and (pointer: fine) { html.pcursor, html.pcursor * { cursor: none !important; } html.pcursor input { cursor: text !important; }
+    /* modal dialogs sit in the top layer, above the drawn cursor, so they get the real one back */
+    html.pcursor dialog, html.pcursor dialog * { cursor: auto !important; } html.pcursor dialog :is(a, button, summary, .redact, li[data-i]) { cursor: pointer !important; } html.pcursor dialog input { cursor: text !important; } }
   .ring { width: 40px !important; height: 40px !important; margin: -20px 0 0 -20px !important; border: 0 !important; mix-blend-mode: normal !important; background: none !important; color: var(--cream); transition: width .35s cubic-bezier(.2,.8,.2,1), height .35s cubic-bezier(.2,.8,.2,1), margin .35s cubic-bezier(.2,.8,.2,1), color .3s; filter: drop-shadow(0 0 6px rgba(13,10,20,.8)); }
   .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: rotate(var(--rot, 0deg)); }
   .ring svg circle, .ring svg polygon { fill: none; stroke: currentColor; stroke-width: 2.4; vector-effect: non-scaling-stroke; transition: fill .3s, stroke-width .3s; }
@@ -983,7 +991,6 @@
     .kern .gap { display: none; } .kern.reveal-nat .gap { display: block; font-size: var(--t-xs); }
     .kern .mline b { display: none; }
     section { padding: 72px 0; }
-    .dz { height: 150vh; }
     .stage .hud { top: 6px; }
   }
 
@@ -1003,7 +1010,7 @@
 
 
 <!-- ================= BOOT ================= -->
-<div id="boot" aria-hidden="true">
+<div id="boot">
   <div class="boot-mono"><svg class="mono" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" class="o"/><polygon points="50.00,4.00 93.75,35.79 77.04,87.21 22.96,87.21 6.25,35.79" class="pg"/><circle cx="50" cy="50" r="2.6" class="dot"/><circle class="r r0" cx="50" cy="50" r="6"/><circle class="r r1" cx="50" cy="50" r="12"/><circle class="r r2" cx="50" cy="50" r="18"/><circle class="r r3" cx="50" cy="50" r="24"/><circle class="r r4" cx="50" cy="50" r="30"/></svg></div>
   <div class="lines" id="bootLines"></div>
   <div class="pct"><span id="pct">000</span><sup>%</sup></div>
@@ -1013,7 +1020,8 @@
 
 <div id="doorway" aria-hidden="true">
   <div class="dw-wall"><div class="dw-frieze"><div class="dw-mono"></div><b id="dwTitle">Advaith Sajith</b><span id="dwSub">Case file AS-11</span></div></div>
-  <div class="dw-arch"><div class="dw-doors"><i class="dl"><em></em></i><i class="dr"><em></em></i></div></div>
+  <div class="dw-spill"></div>
+  <div class="dw-arch"><div class="dw-glow"></div><div class="dw-doors"><i class="dl"><em></em></i><i class="dr"><em></em></i></div><div class="dw-flash"></div></div>
   <div class="dw-dust" id="dwDust"></div>
 </div>
 <div class="clues" id="clues" aria-hidden="true"></div>
@@ -1338,7 +1346,7 @@
         <button class="skip" id="skip">I just want the links</button>
         <div class="unlocked" id="unlocked"><div class="links">
           <a class="btn-a" id="mail" href="#">Email me</a>
-          <a class="btn-a ghost" id="tel" href="#">Call +971 55 424 2459</a>
+          <a class="btn-a ghost" id="tel" href="#">Call me</a>
           <a class="btn-a ghost" href="https://github.com/advaithsajith" target="_blank" rel="noopener">GitHub ↗</a>
           <a class="btn-a ghost" id="liBtn" href="#" target="_blank" rel="noopener" hidden>LinkedIn ↗</a>
           <a class="btn-a ghost" href="https://x.com/advaith_sajith" target="_blank" rel="noopener">X ↗</a>
@@ -1368,7 +1376,7 @@
   <div class="file-head"><div><div class="ref" id="fRef"></div><h3 id="fTitle"></h3></div><button id="fClose">CLOSE ✕</button></div>
   <div class="file-body" id="fBody"></div>
 </dialog>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="rail" id="rail" role="navigation" aria-label="Sections"><ol id="railList"></ol><span class="rail-pct" id="railPct" aria-hidden="true">0%</span></div>
 <div class="tlpeek" id="tlPeek" aria-hidden="true"><img alt=""><span></span></div>
 <dialog class="keys" id="keys" aria-labelledby="keysH"><h2 id="keysH">Keyboard</h2><dl>
@@ -1429,7 +1437,7 @@ function toast(msg, ms = 3200) { const t = $("#toast"); t.textContent = msg; t.c
     "ADVAITH-OS BIOS v11.0   (c) 2026 ADVAITH SAJITH",
     "CPU: CURIOSITY-9 @ 4.20 GHz ................ <ok>OK</ok>",
     "MEMORY TEST: 99.8% ............................ <ok>PASS</ok>",
-    "MOUNTING /case-files ......................... <ok>11 FOUND</ok>",
+    "MOUNTING /case-files ......................... <ok>13 FOUND</ok>",
     "LOADING novel: WHAT_LIES_BURIED.EPUB ......... <ok>OK</ok>",
     "COMPILING swan --kind-errors .................. <ok>OK</ok>",
     "SEEDING QNODE ENTROPY FROM LIGHT ............. <ok>OK</ok>",
@@ -1467,7 +1475,7 @@ function toast(msg, ms = 3200) { const t = $("#toast"); t.textContent = msg; t.c
 
 /* ================= HERO ================= */
 function startHero() {
-  const target = location.hash.length > 1 && document.querySelector(location.hash);
+  const target = location.hash.length > 1 && (() => { try { return document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) { return null; } })();   // a hash is not always a valid selector
   if (window.enterPortal && !target) enterPortal();
   if (target) {   // keep the chapter in place while sections above it settle; stop the moment the reader scrolls
     let k = 0, steady = 0, user = false; const stop = () => user = true;
@@ -1485,15 +1493,25 @@ function startHero() {
   } else { if (!reduce) n.animate([{ opacity: 0, transform: "translateY(40px)", filter: "blur(10px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { duration: 1100, easing: "cubic-bezier(.2,.8,.2,1)" }); if (window.metricsIntro) metricsIntro(); }
 }
 const blob = $("#blob"), cameo = $("#cameo");
-addEventListener("pointermove", e => {
-  const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
-  if (!reduce) {
-    blob.style.transform = `translate(calc(-50% + ${x * 160}px), calc(-50% + ${y * 120}px))`;
-    cameo.style.transform = `perspective(700px) rotateY(${x * 14}deg) rotateX(${-y * 12}deg)`;
+// Hero parallax: the glow sits far back and the portrait close, so they answer the pointer by different amounts and ease towards it
+// instead of jumping. One write per frame, only while the hero is on screen; scrolling lets the glow fall behind the page.
+(function () {
+  if (reduce) return;
+  const heroEl = document.querySelector(".hero"); let tx = 0, ty = 0, cx = 0, cy = 0, sc = 0, on = true, raf = 0;
+  cameo.style.transition = "none";
+  function step() {
+    raf = 0; cx += (tx - cx) * .085; cy += (ty - cy) * .085; sc += (Math.min(1.2, scrollY / innerHeight) - sc) * .12;
+    blob.style.transform = `translate(calc(-50% + ${(cx * 170).toFixed(1)}px), calc(-50% + ${(cy * 125 + sc * 150).toFixed(1)}px))`;
+    cameo.style.transform = `perspective(700px) translate3d(${(cx * -16).toFixed(1)}px, ${(cy * -11 - sc * 46).toFixed(1)}px, 0) rotateY(${(cx * 15).toFixed(2)}deg) rotateX(${(-cy * 12).toFixed(2)}deg)`;
+    if (on && Math.abs(tx - cx) + Math.abs(ty - cy) + Math.abs(Math.min(1.2, scrollY / innerHeight) - sc) > .002) raf = requestAnimationFrame(step);
   }
-});
+  const kick = () => { if (!raf && on) raf = requestAnimationFrame(step); };
+  addEventListener("pointermove", e => { if (!on || e.pointerType === "touch") return; tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; kick(); }, { passive: true });
+  addEventListener("scroll", kick, { passive: true });
+  if (heroEl && "IntersectionObserver" in window) new IntersectionObserver(es => { on = es[0].isIntersecting; kick(); }).observe(heroEl);
+})();
 let clicks = 0;
-$("#heroName").addEventListener("click", () => { if (++clicks % 3 === 0) found(1, "Herbie Jaymes was here."); });
+let clickAt = 0; $("#heroName").addEventListener("click", () => { const n = performance.now(); clicks = n - clickAt < 650 ? clicks + 1 : 1; clickAt = n; if (clicks === 3) { clicks = 0; found(1, "Herbie Jaymes was here."); } });   // three quick clicks, not any three
 
 /* ================= FLASHLIGHT ================= */
 (function () {
@@ -1509,12 +1527,12 @@ $("#heroName").addEventListener("click", () => { if (++clicks % 3 === 0) found(1
 /* ================= TICKER ================= */
 const STATS = [["99.8%", "CBSE Grade 10 · School Rank 1"], ["1", "published mystery novel"], ["7", "open-source projects"], ["56+", "World Scholar's Cup medals"], ["67", "racers from 16 schools at Circuit Riot"], ["120", "students taught in one session"], ["2", "research papers"], ["Top 1%", "CAT4 · ASSET gold"]];
 const tk = STATS.map(([b, s]) => `<div class="s"><b>${b}</b><span>${s}</span></div>`).join("");
-$("#ticker").innerHTML = tk + tk;
+$("#ticker").innerHTML = tk + '<div aria-hidden="true" style="display:contents">' + tk + "</div>";   // the second copy only exists to loop the marquee
 
 /* ================= CASE FILES ================= */
 const CASES = [
   { id: "SSA-01", tags: "research code", kind: "Research · AI", title: "SunSmart AI", stamp: "UNDER REVIEW", blurb: "Reinforcement learning that aims bifacial solar trackers through desert wind, dust and heat.", meta: "Co-lead author · GEMS Global Innovation Challenge qualifier", body: ["Physics-informed RL controller for bifacial single-axis trackers, with wind, soiling and actuator constraints.", "Validated on real desert weather data.", "Submitted to <i>Energies</i> (MDPI), October 2026, with Kavin Grover, Darsh Sharma and Ahad Bin Ajeer."], redact: "Qualified again for the GEMS Global Innovation Challenge 2026–27." },
-  { id: "AOP-02", tags: "research", kind: "Research · Logic", title: "The Advaithian Operator", stamp: "PREPRINT", blurb: "When two people race to fall asleep, who wins? Nobody can ever know. I proved it.", meta: "Sole author · Zenodo · November 2026", body: ["Formalises contests where winning erases the winner's ability to observe it.", "Proves under three axioms that no participant, even with pooled information, can verify the winner.", "Heartbeat logging fixes it: simulations matched predictions, 49.9% accuracy without logs and 89.7% with."], redact: "Yes, I named it after myself.", links: [["Read the preprint", "https://doi.org/10.5281/zenodo.23863175","https://www.youtube.com/@temproof","https://tsunamichess.itch.io"]] },
+  { id: "AOP-02", tags: "research", kind: "Research · Logic", title: "The Advaithian Operator", stamp: "PREPRINT", blurb: "When two people race to fall asleep, who wins? Nobody can ever know. I proved it.", meta: "Sole author · Zenodo · November 2026", body: ["Formalises contests where winning erases the winner's ability to observe it.", "Proves under three axioms that no participant, even with pooled information, can verify the winner.", "Heartbeat logging fixes it: simulations matched predictions, 49.9% accuracy without logs and 89.7% with."], redact: "Yes, I named it after myself.", links: [["Read the preprint", "https://doi.org/10.5281/zenodo.23863175"]] },
   { id: "SWN-03", tags: "code", kind: "Code · Language design", title: "Swan", stamp: "OPEN SOURCE", blurb: "A beginner-friendly programming language with kind error messages and its own browser editor.", meta: "Python · Creator and sole developer", body: ["Every error says what went wrong, where, and what to try next.", "Lake, a browser editor, so beginners install nothing.", "Swan-inspired features like <code>glide</code> and <code>flock</code>."], redact: "Type the word swan anywhere on this page.", links: [["View on GitHub", "https://github.com/advaithsajith/swan"]] },
   { id: "QND-04", tags: "hardware research", kind: "Hardware · Cryptography", title: "QNode", stamp: "AWARDED", blurb: "A random number generator that pulls unpredictability out of light.", meta: "2025 · ESP32 · IEEE Tech Fair Pitch Perfect Award", body: ["LEDs, polarisers, light-dependent resistors and an ESP32.", "Streams live random data to a Firebase dashboard.", "Presented at INNOFEST 2025; shortlisted for the GEMS Global Innovation Challenge."], redact: "In a novel I make sure the answer can be found. Here, I made sure it never could." },
   { id: "CRT-05", tags: "leadership hardware", kind: "Leadership · Robotics", title: "Circuit Riot", stamp: "EVENT HEAD", blurb: "An inter-school race of Arduino line-following robots at ByteFest 2026.", meta: "November 2026 · 67 participants · 16 schools", body: ["Co-led the robotics event at ByteFest, GEMS New Millennium School's tech festival.", "Soldered components, designed track maps, organised teams, hosted race day.", "Design round plus Velocity Run and Precision Circuit races, judged by an industry guest."], redact: "The first clean lap made the whole room go quiet, then loud." },
@@ -1535,13 +1553,15 @@ const dlg = $("#file");
 function openCase(i) {
   const c = CASES[i];
   $("#fRef").textContent = `CASE FILE ${c.id} · ${c.kind.toUpperCase()}`; $("#fTitle").textContent = c.title;
-  $("#fBody").innerHTML = `<div class="meta">${c.meta}</div><ul>${c.body.map(b => `<li>${b}</li>`).join("")}</ul>${c.redact ? `<p>Note: <span class="redact" tabindex="0">${c.redact}</span></p>` : ""}${(c.links || []).map(([t, u]) => `<a class="btn" href="${u}" target="_blank" rel="noopener">${t} ↗</a>`).join("")}`;
+  $("#fBody").innerHTML = `<div class="meta">${c.meta}</div><ul>${c.body.map(b => `<li>${b}</li>`).join("")}</ul>${c.redact ? `<p>Note: <span class="redact" tabindex="0" role="button" aria-label="Redacted note: press to reveal">${c.redact}</span></p>` : ""}${(c.links || []).map(([t, u]) => `<a class="btn" href="${u}" target="_blank" rel="noopener">${t} ↗</a>`).join("")}`;
   dlg.showModal();
 }
 casesEl.addEventListener("click", e => { const c = e.target.closest(".case"); if (c) openCase(+c.dataset.i); });
 casesEl.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("case")) { e.preventDefault(); openCase(+e.target.dataset.i); } });
 $("#fClose").onclick = () => dlg.close(); dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
-$("#fBody").addEventListener("click", e => { if (e.target.classList.contains("redact")) e.target.classList.add("shown"); });
+const unredact = el => { el.classList.add("shown"); el.removeAttribute("aria-label"); el.removeAttribute("role"); };
+$("#fBody").addEventListener("click", e => { if (e.target.classList.contains("redact")) unredact(e.target); });
+$("#fBody").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("redact")) { e.preventDefault(); unredact(e.target); } });
 document.querySelectorAll(".filters button").forEach(b => b.onclick = () => { document.querySelectorAll(".filters button").forEach(x => x.classList.toggle("on", x === b)); const f = b.dataset.f; document.querySelectorAll(".case").forEach(c => c.classList.toggle("hide", f !== "all" && !c.dataset.tags.includes(f))); });
 
 /* ================= ENVELOPE ================= */
@@ -1710,13 +1730,15 @@ $("#recordGrid").innerHTML = RECORD.map(([t, sub, items], i) => `<details${i < 2
   const canHover = matchMedia("(hover: hover)").matches;
   let px = -1e5, py = -1e5, moved = false, until = 0, looping = false;
   function apply() {
+    if (!M) return;   // the pointer can move before the name has been measured
     const sig = M.fs * .5; let best = Infinity; hot = null;
-    glyphs.forEach((row, ri) => row.forEach((gEl, gi) => {
-      const r = gEl.getBoundingClientRect(), dx = px - (r.left + r.width / 2), dy = py - (r.top + r.height / 2), d2 = dx * dx + dy * dy;
+    // measure every glyph first, then write: interleaving the two forced a fresh layout for each of the 13 letters
+    const jobs = []; glyphs.forEach((row, ri) => row.forEach((gEl, gi) => { const r = gEl.getBoundingClientRect(), dx = px - (r.left + r.width / 2), dy = py - (r.top + r.height / 2); jobs.push({ gEl, ri, gi, d2: dx * dx + dy * dy }); }));
+    for (const { gEl, ri, gi, d2 } of jobs) {
       const k = Math.exp(-d2 / (2 * sig * sig));
       gEl.style.fontWeight = Math.round(700 - 320 * k); gEl.style.letterSpacing = (k * .05).toFixed(3) + "em";
       if (k > .35 && d2 < best) { best = d2; hot = { ri, gi }; }
-    }));
+    }
   }
   function tick() {
     if (moved) { moved = false; apply(); }
@@ -1783,7 +1805,7 @@ whenNear(document.getElementById("kern"), function () {
 const EGGS = [
   { name: "The author's mark", h: ["Names like attention. Give the biggest one some.", "Triple-click the name at the top of the page."] },
   { name: "The Secret Santa letter", h: ["Every mystery starts with a letter.", "Click the orange envelope beside the book."] },
-  { name: "The unravelling", h: ["Pull one thread and the whole dress goes.", "Click the dancer in Film & fashion."] },
+  { name: "The unravelling", h: ["Pull one thread and the whole dress goes.", "Press Unravel under the dancer in Film & fashion."] },
   { name: "Film noir", h: ["Some stories are better in black and white.", "Press \"Watch in noir\" in Film & fashion."] },
   { name: "The old code", h: ["Old video games had a secret code. So does this page.", "Keyboard: ↑ ↑ ↓ ↓ ← → ← → B A. On a phone: tap the ✦ in the footer seven times."] },
   { name: "Perfect kerning", h: ["Mind the gaps.", "Score 90 or more in the kerning game in The type."] },
@@ -1863,7 +1885,9 @@ let stars = 0; $("#star").onclick = () => { if (++stars % 7 === 0) caseClosed();
   function run(c) { pal.close(); if (c) c[2](); }
   window.openPalette = () => { inp.value = ""; sel = 0; render(); pal.showModal(); inp.focus(); };
   $("#palBtn").onclick = openPalette;
-  inp.addEventListener("input", () => { if (inp.value.trim().toLowerCase() === "swan") { pal.close(); swanGlide(); return; } sel = 0; render(); });
+  inp.addEventListener("input", () => { const typedWord = inp.value.trim().toLowerCase().replace(/\s+/g, ""); if (typedWord === "swan") { pal.close(); swanGlide(); return; }
+    if (window.filmEgg && ["redrum", "rosebud", "suspiria", "vertigo", "blackswan"].includes(typedWord)) { pal.close(); filmEgg(typedWord); return; }   /* the late show (assets/eggs.js) */
+    sel = 0; render(); });
   inp.addEventListener("keydown", e => {
     if (e.key === "ArrowDown") { e.preventDefault(); sel = (sel + 1) % Math.max(1, shown.length); render(); }
     if (e.key === "ArrowUp") { e.preventDefault(); sel = (sel - 1 + shown.length) % Math.max(1, shown.length); render(); }
@@ -2086,13 +2110,13 @@ const PUBS = [
   T.addEventListener("pointermove", e => { if (!drag) return; drag.el.dataset.x = drag.ox + e.clientX - drag.x; drag.el.dataset.y = drag.oy + e.clientY - drag.y; place(drag.el); });
   const up = () => { if (!drag) return; drag.el.classList.remove("drag"); drag.el.dataset.r = (Math.random() * 10 - 5).toFixed(1); place(drag.el); drag = null; };
   T.addEventListener("pointerup", up); T.addEventListener("pointercancel", up);
-  requestAnimationFrame(scatter); addEventListener("resize", scatter);
+  requestAnimationFrame(scatter); let scatW = innerWidth; addEventListener("resize", () => { if (innerWidth !== scatW) { scatW = innerWidth; scatter(); } });   // a phone's address bar sliding away is a resize too; only a real width change re-deals the photos
 })();
 
 
 /* ================= DOORWAY: kick the doors open, then fly through ================= */
 (function () {
-  const dw = $("#doorway"), wall = dw.querySelector(".dw-wall"), arch = dw.querySelector(".dw-arch"), L = dw.querySelector(".dl"), R = dw.querySelector(".dr"), dust = $("#dwDust");
+  const dw = $("#doorway"), wall = dw.querySelector(".dw-wall"), arch = dw.querySelector(".dw-arch"), L = dw.querySelector(".dl"), R = dw.querySelector(".dr"), dust = $("#dwDust"), glow = dw.querySelector(".dw-glow"), flash = dw.querySelector(".dw-flash"), spill = dw.querySelector(".dw-spill");
   dw.querySelector(".dw-mono").innerHTML = document.querySelector(".logo .mono").outerHTML;
   let busy = false;
   const ease = { kick: "cubic-bezier(.16,1.45,.36,1)", fly: "cubic-bezier(.7,0,.25,1)", soft: "cubic-bezier(.4,0,.2,1)" };
@@ -2118,15 +2142,21 @@ const PUBS = [
       onOpen && onOpen();                                   // the destination is now behind the doors
       // 2. the kick: a jolt through the whole wall, the doors slam open with overshoot, dust off the floor
       anim(dw, [{ transform: "translate(0,0)" }, { transform: "translate(-7px,3px)" }, { transform: "translate(6px,-2px)" }, { transform: "translate(-3px,1px)" }, { transform: "translate(0,0)" }], { duration: 260, easing: "linear" });
-      anim(L, [{ transform: "rotateY(0deg)" }, { transform: "rotateY(-112deg)" }], { duration: 640, easing: ease.kick });
-      anim(R, [{ transform: "rotateY(0deg)" }, { transform: "rotateY(112deg)" }], { duration: 700, delay: 40, easing: ease.kick });
+      // the doors swing away from you, into the room: a flinch as the boot lands, then they fly back, hit the stops and rebound, darkening as they turn out of the light
+      const swing = d => [{ transform: "rotateY(0deg)", filter: "brightness(1)", easing: "ease-out" }, { transform: `rotateY(${-4 * d}deg)`, filter: "brightness(1.08)", offset: .1, easing: ease.kick }, { transform: `rotateY(${84 * d}deg)`, filter: "brightness(.42)" }];
+      anim(L, swing(1), { duration: 720 });
+      anim(R, swing(-1), { duration: 780, delay: 35 });
+      anim(flash, [{ opacity: 0 }, { opacity: .55, offset: .18 }, { opacity: 0 }], { duration: 300, easing: "ease-out" });
+      anim(glow, [{ opacity: 0 }, { opacity: 1 }], { duration: 520, delay: 70, easing: ease.soft });
+      anim(spill, [{ opacity: 0 }, { opacity: .9 }], { duration: 560, delay: 110, easing: ease.soft });
       puff();
       // 3. fly through the open doorway
       setTimeout(() => {
         const fly = anim(dw, [{ transform: "scale(1)", opacity: 1, filter: "blur(0)" }, { transform: "scale(5.5)", opacity: 0, filter: "blur(8px)" }], { duration: 950, easing: ease.fly });
-        dw.style.transformOrigin = "50% 56vh";
+        dw.style.transformOrigin = "50% " + (getComputedStyle(dw).getPropertyValue("--ay").trim() || "56vh");
+        anim(glow, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: ease.soft });
         fly.onfinish = () => { dw.classList.remove("on"); all.forEach(x => x.cancel()); dw.style.transform = ""; busy = false; };
-      }, 520);
+      }, 600);
     }, t1);
   }
   window.enterPortal = () => { if (reduce) return; run(null, { intro: true }); };
@@ -2229,7 +2259,7 @@ const PUBS = [
   };
   const next = () => { const l = LINES[cur] || LINES.top; n = (n + 1) % l.length; say(l[n]); m.classList.remove("hint"); m.classList.remove("wave"); void m.offsetWidth; m.classList.add("wave"); };
   m.addEventListener("click", e => { if (e.target.closest("#mX")) return; if (dismissed) { dismissed = false; m.classList.remove("gone"); try { sessionStorage.removeItem("origami-off"); } catch (er) {} } next(); });
-  $("#mX").addEventListener("click", e => { e.stopPropagation(); bub.classList.remove("show"); dismissed = true; m.classList.add("gone"); try { sessionStorage.setItem("origami-off", "1"); } catch (er) {} toast("Origami is napping. Reload to wake the swan."); });
+  $("#mX").addEventListener("click", e => { e.stopPropagation(); bub.classList.remove("show"); dismissed = true; m.classList.add("gone"); toast("Origami is napping. Reload to wake the swan."); });
   window.__mascot("top");
 
 })();
@@ -2296,7 +2326,7 @@ const PUBS = [
       const el = e.target.closest && e.target.closest(".btn-a, nav .menu, .snd, .cue, .cat-bar button, .filters button");
       if (lastMag && lastMag !== el) { lastMag.style.translate = ""; lastMag = null; }
       if (!el) return; const r = el.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-      el.style.transition = (el.style.transition || "") .includes("translate") ? el.style.transition : "translate .25s cubic-bezier(.2,.8,.2,1)";
+      if (!el.dataset.mag) { el.dataset.mag = "1"; const cur = getComputedStyle(el).transition; el.style.transition = (cur && !/^all 0s/.test(cur) ? cur + ", " : "") + "translate .25s cubic-bezier(.2,.8,.2,1)"; }   // add to the button's own transitions, don't replace them
       el.style.translate = `${(dx * .22).toFixed(1)}px ${(dy * .3).toFixed(1)}px`; lastMag = el;
     });
     document.addEventListener("pointerleave", () => { if (lastMag) lastMag.style.translate = ""; });
@@ -2355,7 +2385,7 @@ const PUBS = [
     const t = e.target; if (e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName))) || document.querySelector("dialog[open]:not(#keys)")) return;
     if (e.key === "?") { e.preventDefault(); keys.open ? keys.close() : keys.showModal(); }
     else if (e.key === "m" || e.key === "M") { if (!keys.open) { setSnd(!on); toast(on ? "Sound effects on." : "Sound effects off."); } }
-    else if (e.key === "t" || e.key === "T") { if (!keys.open) archTo("#top"); }
+    else if (e.key === "t" || e.key === "T") { if (!keys.open && scrollY > 50) archTo("#top"); }
   });
 })();
 
@@ -2428,7 +2458,7 @@ document.querySelectorAll(".reveal, .t-row").forEach(el => io.observe(el));
   dial.addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); setValue(value + 1); } if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); setValue(value - 1); } if (e.key === "Enter") lockIn(); acc = value; });
   const slots = [...document.querySelectorAll("#slots span")];
   function lockIn() {
-    if (stage >= 2) return;
+    if (stage >= 2 || entered.length >= COMBO.length) return;
     const i = entered.length; slots[i].textContent = String(value).padStart(2, "0");
     if (value !== COMBO[i]) { window.__sfx && __sfx.blip(140, .22, "sawtooth", .035, 70); const s = document.querySelector(".safe"); s.classList.remove("shake"); void s.offsetWidth; s.classList.add("shake"); setTimeout(() => { entered = []; slots.forEach(x => { x.textContent = "--"; x.classList.remove("ok"); }); }, 500); return; }
     entered.push(value); slots[i].classList.add("ok"); window.__sfx && __sfx.blip(180, .14, "triangle", .06, 120); const gem = $("#dialGem"); gem && gem.animate([{ fill: "#9fe0c8" }, { fill: "#e381a8" }], { duration: 700 });
@@ -2436,7 +2466,7 @@ document.querySelectorAll(".reveal, .t-row").forEach(el => io.observe(el));
     if (entered.length === 3) { sweep(KEY1); setTimeout(() => { stage = 2; layout(2, true); head.innerHTML = `<em class="ok">plaintext · read across the rows</em>`; }, reduce ? 0 : 900); $("#layerLabel").textContent = "LAYER 1 REMOVED · key BIRCH · DECRYPTED"; setTimeout(unlock, reduce ? 0 : 2300); }
   }
   $("#setBtn").onclick = lockIn;
-  function unlock() { grid.classList.add("solved"); $("#mail").href = "mailto:" + "advaith.sajith12" + "@" + "gmail.com"; $("#tel").href = "tel:+971" + "554242459"; $("#unlocked").classList.add("show"); $("#skip").style.display = "none"; }
+  function unlock() { grid.classList.add("solved"); $("#mail").href = "mailto:" + "advaith.sajith12" + "@" + "gmail.com"; $("#tel").href = "tel:+971" + "554242459"; $("#tel").textContent = "Call +971 " + "55 424 " + "2459"; $("#unlocked").classList.add("show"); $("#skip").style.display = "none"; }
   $("#skip").onclick = () => { entered = COMBO.slice(); slots.forEach((x, i) => { x.textContent = COMBO[i]; x.classList.add("ok"); }); sweep(KEY2); setTimeout(() => { stage = 1; layout(1, true); showKey(KEY1, "inner key · reading columns"); sweep(KEY1); setTimeout(() => { stage = 2; layout(2, true); head.innerHTML = `<em class="ok">plaintext · read across the rows</em>`; setTimeout(unlock, reduce ? 0 : 1400); }, reduce ? 0 : 1600); }, reduce ? 0 : 900); };
 })();
 
@@ -2456,8 +2486,9 @@ function caseClosed() {
 }
 function swanGlide() { found(7, "glide · flock · Swan says hello."); if (reduce) return; const s = document.createElement("div"); s.className = "glider"; s.textContent = "🦢"; document.body.appendChild(s); setTimeout(() => s.remove(), 6200); }
 
-console.log("%cAdvaith Sajith · case file AS-11\n%cClues: the prime you need for the safe is 7. Try the Konami code. Type 'swan'. Triple-click the name.", "font:italic 28px Bodoni Moda,serif;color:#b9a3e3", "font:13px 'JetBrains Mono',monospace;color:#8ec9b5");
+console.log("%cAdvaith Sajith · case file AS-11\n%cClues: the prime you need for the safe is 7. Try the Konami code. Type 'swan'. Triple-click the name.\nThe late show: type redrum, rosebud, suspiria, vertigo or blackswan.", "font:italic 28px Bodoni Moda,serif;color:#b9a3e3", "font:13px 'JetBrains Mono',monospace;color:#8ec9b5");
 </script>
+<script src="assets/eggs.js" defer></script>
 <!-- ================= 3D (three.js r160 from jsDelivr) ================= -->
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
@@ -2803,7 +2834,7 @@ async function ballet3d() {
     pose(t); updSkirt(omega, t); stageFx(dt, t, omega);
     hud.textContent = `ω ${(omega / (2 * Math.PI)).toFixed(2)} rev/s · I ${I().toFixed(2)} kg·m² · L ${L.toFixed(2)} · skirt ${Math.round(flare * 57.3)}°`;
     renderer.render(scene, cam);
-    const busy = true || L !== 0 || dragging || kickT > 0 || Math.abs(unTarget - unravel) > .002 || Math.abs((armsIn ? 0 : 1) - armT) > .002 || Math.abs(flare - (fab.shape === "pancake" ? 1.36 : .3)) > .003;
+    const busy = !RM || L !== 0 || dragging || kickT > 0 || Math.abs(unTarget - unravel) > .002 || Math.abs((armsIn ? 0 : 1) - armT) > .002 || Math.abs(flare - (fab.shape === "pancake" ? 1.36 : .3)) > .003;
     if (visible() && busy) requestAnimationFrame(frame); else { running = false; renderer.render(scene, cam); }
   }
   setFabric(FABRICS[0]);

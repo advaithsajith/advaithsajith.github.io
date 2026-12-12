@@ -51,7 +51,7 @@
 
   header { text-align: center; }
   /* brand art (drawn in Canva): wisteria hanging over the top of the page */
-  .wis { position: absolute; z-index: 0; left: 0; right: 0; top: 0; height: min(78vh, 760px); pointer-events: none; background: url("assets/brand/wisteria-1600.webp") center top / cover no-repeat; opacity: 0; animation: wisIn 1.6s .2s ease forwards;
+  .wis { position: absolute; z-index: 0; left: -18px; right: -18px; top: -14px; will-change: translate; height: min(78vh, 760px); pointer-events: none; background: url("assets/brand/wisteria-1600.webp") center top / cover no-repeat; opacity: 0; animation: wisIn 1.6s .2s ease forwards;
     -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.75) 35%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.75) 35%, transparent 100%); }
   .wis::after { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 55% at 50% 55%, rgba(13,10,20,.78), rgba(13,10,20,.25) 70%, transparent); }
   @keyframes wisIn { to { opacity: .62; } }
@@ -118,11 +118,12 @@
   h1#name { cursor: pointer; transition: opacity .35s; }
   .namebox.playing h1#name { opacity: 0; }
   .tiles { position: absolute; inset: 0; pointer-events: none; }
-  .tile { position: absolute; left: 0; top: 0; display: grid; place-items: center; border-radius: 7px; opacity: 0;
+  /* the tile itself only travels; its face does the lifting, flipping and landing, so the two motions never fight */
+  .tile { position: absolute; left: 0; top: 0; opacity: 0; perspective: 420px; transition: transform .85s cubic-bezier(.3,1.25,.4,1), opacity .4s; will-change: transform; transform-origin: 0 0; }
+  .tile .face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 7px; will-change: transform;
     font: 700 calc(var(--ts) * .58) / 1 var(--serif); color: #2a1c12; font-variation-settings: "opsz" 28;
     background: radial-gradient(120% 90% at 30% 20%, #fbf1dc, #ecd7ae 60%, #dcc08f), repeating-linear-gradient(95deg, rgba(120,80,40,.06) 0 2px, transparent 2px 7px);
-    box-shadow: inset 0 -3px 0 rgba(120,80,40,.35), inset 0 1px 0 rgba(255,255,255,.7), 0 8px 18px -8px rgba(0,0,0,.7);
-    transition: transform .85s cubic-bezier(.3,1.25,.4,1), opacity .4s; will-change: transform; transform-origin: 0 0; }
+    box-shadow: inset 0 -4px 0 rgba(120,80,40,.38), inset 0 1px 0 rgba(255,255,255,.75), inset 2px 0 0 rgba(255,255,255,.22), inset -2px 0 0 rgba(120,80,40,.16), 0 2px 0 #b89a66, 0 9px 18px -8px rgba(0,0,0,.75); }
   .tile sub { position: absolute; right: 12%; bottom: 9%; font: 600 calc(var(--ts) * .2) / 1 var(--mono); color: #6b4a2c; }
   .tile.spare { filter: saturate(.7) brightness(.85); }
   .anagram { position: absolute; left: 0; right: 0; top: 100%; margin: 0; font: 600 12px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--sage); opacity: 0; transition: opacity .5s; pointer-events: none; }
@@ -219,6 +220,7 @@ document.getElementById("telBtn").onclick = () => { location.href = "tel:+971" +
 (function () {
   const h = document.getElementById("name"), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   h.querySelectorAll(".w").forEach(w => { const t = w.textContent; w.textContent = ""; [...t].forEach(ch => { const s = document.createElement("span"); s.className = "l"; s.textContent = ch; s.setAttribute("aria-hidden", "true"); w.appendChild(s); }); });
+  h.style.background = "none";   // each letter now carries the gradient; left on the h1 too, it ghosts as a stacked blob whenever the name fades
   const L = [...h.querySelectorAll(".l")];
   if (reduce) return;
   (window.__fontsReady || Promise.resolve()).then(() => {
@@ -242,7 +244,7 @@ document.getElementById("telBtn").onclick = () => { location.href = "tel:+971" +
     }
     requestAnimationFrame(frame);
   }
-  t0 = performance.now() + 120 + L.length * 55 + 1100; measure(); requestAnimationFrame(frame);
+  t0 = performance.now() + 120 + L.length * 55 + 1100; measure();   // the observer above starts the loop; starting it here too ran every letter twice a frame
   });
 })();
 
@@ -270,10 +272,14 @@ document.getElementById("telBtn").onclick = () => { location.href = "tel:+971" +
   function assign(targets) {   // each tile goes to a free spot that wants its letter
     const free = targets.slice(); return tiles.map(t => { const i = free.findIndex(p => p.ch === t.ch); return free.splice(i, 1)[0]; });
   }
+  let zTop = 1;
+  const REST = "0 0 0 rgba(0,0,0,0)", HIGH = "0 26px 26px -10px rgba(0,0,0,.6)";
+  // a move is picked up, carried and put down: the face rises (and its shadow drops away) mid-flight, then lands with a small knock
+  function lift(t, h = 12, ms = 850) { t.el.style.zIndex = ++zTop; t.face.animate([{ transform: "translateY(0) scale(1)", filter: "drop-shadow(" + REST + ")" }, { transform: `translateY(${-h}px) scale(1.09)`, filter: "drop-shadow(" + HIGH + ")", offset: .42 }, { transform: "translateY(0) scale(1)", filter: "drop-shadow(" + REST + ")", offset: .9 }, { transform: "translateY(1.5px) scale(.985)", offset: .95 }, { transform: "translateY(0) scale(1)" }], { duration: ms, easing: "ease-in-out" }); }
   function place(t, p, extraRot = 0) { t.el.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${(p.rot || 0) + extraRot}deg) scale(${p.k || 1})`; t.el.classList.toggle("spare", !!p.spare); }
   function build() {
     layer.innerHTML = ""; const ts = sizeFor(NAME); layer.style.setProperty("--ts", ts + "px");
-    tiles = letters.map(ch => { const el = document.createElement("div"); el.className = "tile"; el.style.width = el.style.height = ts + "px"; el.innerHTML = ch + "<sub>" + VAL[ch] + "</sub>"; layer.appendChild(el); return { ch, el }; });
+    tiles = letters.map(ch => { const el = document.createElement("div"); el.className = "tile"; el.style.width = el.style.height = ts + "px"; el.innerHTML = '<span class="face">' + ch + "<sub>" + VAL[ch] + "</sub></span>"; layer.appendChild(el); return { ch, el, face: el.firstChild }; });
     return ts;
   }
   async function play() {
@@ -282,19 +288,21 @@ document.getElementById("telBtn").onclick = () => { location.href = "tel:+971" +
     if (reduce) { cap.textContent = "hidden in my name: that java dish (+ an I)"; cap.classList.add("show"); busy = false; return; }
     tiles.forEach((t, i) => { t.el.style.transition = "none"; place(t, home[i]); });
     void layer.offsetWidth; tiles.forEach(t => t.el.style.transition = "");
-    box.classList.add("playing"); box.parentElement.classList.add("tiles-on"); tiles.forEach((t, i) => setTimeout(() => t.el.style.opacity = 1, i * 35));
-    await wait(700);
+    box.classList.add("playing"); box.parentElement.classList.add("tiles-on"); tiles.forEach((t, i) => setTimeout(() => { t.el.style.opacity = 1; t.face.animate([{ transform: "rotateX(-92deg) translateY(-8px)" }, { transform: "rotateX(14deg)", offset: .7 }, { transform: "none" }], { duration: 460, easing: "cubic-bezier(.3,.9,.4,1)" }); }, i * 35));
+    await wait(820);
     for (let round = 0; round < 2; round++) {   // working it out: the tiles get shuffled around
       const spots = home.slice().sort(() => Math.random() - .5);
-      tiles.forEach((t, i) => place(t, spots[i], (Math.random() - .5) * 16)); await wait(950);
+      tiles.forEach((t, i) => setTimeout(() => { place(t, spots[i], (Math.random() - .5) * 16); lift(t, 10 + Math.random() * 10); }, i * 26)); await wait(1150);
     }
     const fl = layoutRows(FOUND, ts, ["I"]), found = assign(fl); cap.style.top = (fl.bottom + 4) + "px";
-    tiles.forEach((t, i) => setTimeout(() => place(t, found[i], found[i].spare ? 0 : (Math.random() - .5) * 3), i * 60));
-    await wait(1100); cap.textContent = "hidden in my name"; cap.classList.add("show");
+    tiles.forEach((t, i) => setTimeout(() => { place(t, found[i], found[i].spare ? 0 : (Math.random() - .5) * 3); lift(t, found[i].spare ? 6 : 14); }, i * 60));
+    await wait(1650); const score = FOUND.join("").replace(/ /g, "").split("").reduce((n, ch) => n + VAL[ch], 0);
+    tiles.forEach((t, i) => { if (!found[i].spare) setTimeout(() => t.face.animate([{ transform: "none" }, { transform: "translateY(-5px)", offset: .4 }, { transform: "none" }], { duration: 300, easing: "ease-out" }), found[i].x / 6); });   // a ripple along the word
+    cap.textContent = "hidden in my name · " + score + " points"; cap.classList.add("show");
     if (window.__tilesHold) return;   // testing hook: hold on the reveal
     await wait(2600); cap.classList.remove("show"); box.parentElement.classList.remove("tiles-on");
-    tiles.forEach((t, i) => setTimeout(() => place(t, home[i]), i * 45)); await wait(1300);
-    box.classList.remove("playing"); tiles.forEach((t, i) => setTimeout(() => t.el.style.opacity = 0, i * 25)); await wait(700);
+    tiles.forEach((t, i) => setTimeout(() => { place(t, home[i]); lift(t, 10); }, i * 45)); await wait(1500);
+    box.classList.remove("playing"); tiles.forEach((t, i) => setTimeout(() => { t.el.style.opacity = 0; t.face.animate([{ transform: "none" }, { transform: "rotateX(88deg)" }], { duration: 380, easing: "ease-in", fill: "forwards" }); }, i * 25)); await wait(700);
     layer.innerHTML = ""; busy = false;
   }
   h.addEventListener("click", play); document.getElementById("shuffleBtn").addEventListener("click", play);
@@ -384,8 +392,11 @@ document.getElementById("telBtn").onclick = () => { location.href = "tel:+971" +
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
     const swan = new THREE.Group();
-    swan.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, roughness: .92, metalness: 0 })));
-    swan.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 1), new THREE.LineBasicMaterial({ color: 0x5b5068, transparent: true, opacity: .55 })));   // the ink lines
+    const paper = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, roughness: .92, metalness: 0 }), ink = new THREE.LineBasicMaterial({ color: 0x5b5068, transparent: true, opacity: .55 });
+    swan.add(new THREE.Mesh(geo, paper));
+    swan.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 1), ink));   // the ink lines
+    // "blackswan" (assets/eggs.js): the paper turns black for a while, then white again
+    let darkT = 0; window.__swanDark = ms => { paper.color.set(0x16121c); ink.color.set(0xb9a3e3); if (!running) draw(performance.now()); clearTimeout(darkT); darkT = setTimeout(() => { paper.color.set(0xffffff); ink.color.set(0x5b5068); if (!running) draw(performance.now()); }, ms); };
 
     // ---- the key, hung from the beak on a thread ----
     const brass = new THREE.MeshStandardMaterial({ color: 0xc9a04a, roughness: .38, metalness: .55, emissive: 0x3a2808 });
@@ -423,5 +434,24 @@ document.getElementById("telBtn").onclick = () => { location.href = "tel:+971" +
   if (document.readyState === "complete") idle(); else addEventListener("load", idle);
 })();
 </script>
+<script>
+// Depth: the wisteria hangs behind the page, so it falls away slower than the text when you scroll and leans a little against the pointer;
+// the paper swan, nearest to you, moves the other way. Eased, one write per frame, and still when nothing is changing.
+(function () {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const wis = document.querySelector(".wis"), swan = document.getElementById("swan3d"); if (!wis) return;
+  let tx = 0, ty = 0, cx = 0, cy = 0, sy = 0, raf = 0;
+  function step() {
+    raf = 0; const goal = Math.min(scrollY, 900); cx += (tx - cx) * .07; cy += (ty - cy) * .07; sy += (goal - sy) * .14;
+    wis.style.translate = (cx * -16).toFixed(1) + "px " + (sy * .28 + cy * -9).toFixed(1) + "px";
+    if (swan) swan.style.translate = (cx * 10).toFixed(1) + "px " + (cy * 7 - sy * .06).toFixed(1) + "px";
+    if (Math.abs(tx - cx) + Math.abs(ty - cy) > .002 || Math.abs(goal - sy) > .3) raf = requestAnimationFrame(step);
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
+  addEventListener("pointermove", e => { if (e.pointerType === "touch") return; tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; kick(); }, { passive: true });
+  addEventListener("scroll", kick, { passive: true });
+})();
+</script>
+<script src="assets/eggs.js" defer></script>
 </body>
 </html>
