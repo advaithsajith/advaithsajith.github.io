@@ -134,6 +134,11 @@
   .shuffle { font: inherit; color: var(--ember); background: none; border: 0; padding: 6px 2px; min-height: 24px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   @media (max-width: 480px) { .mono-label { letter-spacing: .14em; font-size: 11px; } }
   @media (prefers-reduced-motion: reduce) { .enter, .enter span { transition: none; } }
+  /* the monogram as a 3D coin: the flat image stays underneath until (and unless) the coin has drawn */
+  .markbox { display: block; position: relative; width: 64px; height: 64px; margin: 0 auto 20px; border-radius: 50%; }
+  .markbox .mark { margin: 0; transition: opacity .5s ease; }
+  .markbox canvas { position: absolute; left: -20px; top: -20px; width: 104px; height: 104px; opacity: 0; transition: opacity .5s ease; cursor: pointer; }
+  .markbox.on { box-shadow: 0 0 34px rgba(185,163,227,.28); } .markbox.on .mark { opacity: 0; } .markbox.on canvas { opacity: 1; }
   /* the paper swan in 3D (three.js, loaded when the page is idle); hidden until it has drawn */
   header { position: relative; }
   .swan3d { position: relative; width: 210px; height: 210px; margin: 18px auto -6px; opacity: 0; transition: opacity 1.2s ease; touch-action: pan-y; cursor: grab; }
@@ -148,7 +153,7 @@
 <div class="wis" aria-hidden="true"></div>
 <main>
   <header>
-    <img class="mark" src="assets/brand/monogram.webp" width="64" height="64" alt="">
+    <span class="markbox" id="markbox"><img class="mark" src="assets/brand/monogram.webp" width="64" height="64" alt=""></span>
     <p class="mono-label">Novelist &amp; engineer · Grade 11 · Dubai</p>
     <div class="namebox"><h1 id="name" aria-label="Advaith Sajith" title="Click to shuffle the letters"><span class="w">Advaith</span> <span class="w">Sajith</span></h1><div class="tiles" id="tiles" aria-hidden="true"></div><p class="anagram" id="anagram" aria-live="polite"></p></div>
     <p class="plain">I write mystery novels and build AI tools, apps and games.</p>
@@ -312,7 +317,43 @@ document.getElementById("telBtn").onclick = () => { location.href = "tel:+971" +
 (function () {
   const box = document.getElementById("swan3d"); if (!box) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const start = () => import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js").then(build).catch(() => box.classList.add("off"));
+  const start = () => import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js").then(T => { try { coin(T); } catch (e) {} build(T); }).catch(() => box.classList.add("off"));
+
+  // ---- the monogram, struck as a coin: it sways on its own and flips when you point at it or tap it ----
+  function coin(THREE) {
+    const mb = document.getElementById("markbox"); if (!mb) return;
+    new THREE.TextureLoader().load("assets/brand/monogram.webp", tex => {
+      let r; try { r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return; }
+      r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.setSize(104, 104, false); mb.appendChild(r.domElement);
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const sc = new THREE.Scene(), cm = new THREE.PerspectiveCamera(30, 1, .1, 30); cm.position.z = 6.06;
+      sc.add(new THREE.HemisphereLight(0xffffff, 0x6a5a8e, 1.7));
+      const l = new THREE.DirectionalLight(0xfff1dd, 1.6); l.position.set(-2, 3, 5); sc.add(l);
+      const face = new THREE.MeshStandardMaterial({ map: tex, roughness: .55, metalness: .15 });
+      const tb = tex.clone(); tb.center.set(.5, .5); tb.rotation = Math.PI; tb.needsUpdate = true;   // so the reverse reads the right way up mid-flip
+      const back = new THREE.MeshStandardMaterial({ map: tb, roughness: .55, metalness: .15 });
+      const edge = new THREE.MeshStandardMaterial({ color: 0x4a3560, roughness: .4, metalness: .5 });
+      const g = new THREE.Group(), disc = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, .14, 72), [edge, face, back]);
+      disc.rotation.x = Math.PI / 2; disc.rotation.y = Math.PI / 2; g.add(disc);
+      const lipM = new THREE.MeshStandardMaterial({ color: 0xe9dcc4, roughness: .35, metalness: .6 });
+      for (const z of [.07, -.07]) { const lip = new THREE.Mesh(new THREE.TorusGeometry(.975, .028, 10, 72), lipM); lip.position.z = z; g.add(lip); }
+      sc.add(g);
+      let spin = 0, spinTo = 0, seen = true, on = false, t0 = performance.now(), prev = t0;
+      const flip = () => { if (reduce) return; if (spinTo - spin < .2) spinTo += Math.PI * 2; wake(); };
+      r.domElement.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") flip(); }); r.domElement.addEventListener("click", flip);
+      function draw(now) {
+        const t = (now - t0) / 1000, dt = Math.min((now - prev) / 1000, .05); prev = now;
+        spin += (spinTo - spin) * Math.min(1, dt * 3.2);
+        g.rotation.y = spin + (reduce ? 0 : Math.sin(t * .7) * .42); g.rotation.x = reduce ? 0 : Math.sin(t * .5) * .1;
+        r.render(sc, cm);
+      }
+      function loop(now) { if (!seen || document.hidden || reduce) { on = false; return; } on = true; draw(now); requestAnimationFrame(loop); }
+      function wake() { if (!on && seen && !document.hidden && !reduce) { prev = performance.now(); requestAnimationFrame(loop); } }
+      if ("IntersectionObserver" in window) new IntersectionObserver(es => { seen = es[0].isIntersecting; wake(); }).observe(mb);
+      document.addEventListener("visibilitychange", wake);
+      draw(t0); mb.classList.add("on"); wake();
+    });
+  }
   function build(THREE) {
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { box.classList.add("off"); return; }
